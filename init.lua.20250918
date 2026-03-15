@@ -1,0 +1,120 @@
+-- 基本設定
+vim.g.mapleader = " " -- SpaceキーをLeaderに設定
+vim.o.number = true   -- 行番号を表示
+-- vim.o.relativenumber = true -- 相対行番号を表示
+vim.o.expandtab = true -- タブをスペースに変換
+vim.o.shiftwidth = 4   -- インデント幅
+vim.o.tabstop = 4      -- タブの表示幅
+
+vim.opt.mouse = ""  -- Neovimがマウスをキャプチャしないようにする
+vim.opt.mousemoveevent = false  -- マウスの移動イベントも無効化
+vim.opt.clipboard = ""  -- クリップボードとの統合を無効化
+
+-- プラグインマネージャの設定 (packer.nvim)
+local ensure_packer = function()
+    local fn = vim.fn
+    local install_path = fn.stdpath('data')..'/site/pack/packer/start/packer.nvim'
+    if fn.empty(fn.glob(install_path)) > 0 then
+        fn.system({'git', 'clone', '--depth', '1', 'https://github.com/wbthomason/packer.nvim', install_path})
+        vim.cmd [[packadd packer.nvim]]
+        return true
+    end
+    return false
+end
+
+local packer_bootstrap = ensure_packer()
+
+require('packer').startup(function(use)
+    use 'wbthomason/packer.nvim' -- プラグインマネージャ
+    use 'neovim/nvim-lspconfig' -- LSPの設定
+    use 'hrsh7th/cmp-nvim-lsp'
+    use 'nvim-lua/plenary.nvim' -- ユーティリティ
+    use 'nvim-treesitter/nvim-treesitter' -- 文法ハイライト
+    use 'nvim-lua/popup.nvim' -- Popups (一部のプラグイン用)
+    use 'gpanders/editorconfig.nvim'
+    use {'junegunn/fzf', run = './install --bin'}
+    use {
+      'hrsh7th/nvim-cmp',
+      requires = {
+        'hrsh7th/cmp-nvim-lsp',
+        'hrsh7th/cmp-buffer',
+        'hrsh7th/cmp-path',
+        'hrsh7th/cmp-cmdline',
+        'hrsh7th/vim-vsnip',          -- Snippetエンジン
+        'hrsh7th/cmp-vsnip',          -- Snippet補完
+      }
+    }
+    use 'junegunn/fzf.vim'
+    use({
+      "robitx/gp.nvim",
+      run = ":lua require('gp').install()",
+      requires = {
+        "nvim-lua/plenary.nvim",
+        "MunifTanjim/nui.nvim",
+      },
+    })
+    if packer_bootstrap then
+        require('packer').sync()
+    end
+end)
+
+require('lsp');
+require("gp_config")
+
+-- キーマッピングを設定
+local opts = { noremap=true, silent=true }
+vim.api.nvim_set_keymap('n', 'gr', '<cmd>lua vim.lsp.buf.references()<CR>', opts)
+vim.api.nvim_set_keymap('n', 'gd', '<cmd>lua vim.lsp.buf.declaration()<CR>', opts)
+vim.api.nvim_set_keymap('n', 'gD', '<cmd>lua vim.lsp.buf.implementation()<CR>', opts)
+vim.api.nvim_set_keymap('n', 'ga', '<cmd>lua vim.lsp.buf.code_action()<CR>', opts)
+vim.api.nvim_set_keymap('n', '<leader>b', ':Buffers<CR>', { noremap = true, silent = true })
+
+-- LSPの設定
+local cmp = require'cmp'
+
+cmp.setup({
+  snippet = {
+    expand = function(args)
+      vim.fn["vsnip#anonymous"](args.body)
+    end,
+  },
+  mapping = {
+    ['<C-n>'] = cmp.mapping.select_next_item(),
+    ['<C-p>'] = cmp.mapping.select_prev_item(),
+    ['<C-d>'] = cmp.mapping.scroll_docs(-4),
+    ['<C-f>'] = cmp.mapping.scroll_docs(4),
+    ['<C-Space>'] = cmp.mapping.complete(),
+    ['<C-e>'] = cmp.mapping.close(),
+    ['<CR>'] = cmp.mapping.confirm({ select = true }), -- Enterで確定
+  },
+  sources = cmp.config.sources({
+    { name = 'nvim_lsp' },
+    { name = 'vsnip' },
+  }, {
+    { name = 'buffer' },
+  })
+})
+
+-- LSPサーバーとの連携
+local capabilities = require('cmp_nvim_lsp').default_capabilities()
+local lspconfig = require'lspconfig'
+
+lspconfig.intelephense.setup {
+  capabilities = capabilities,
+}
+
+-- TypeScript Language Server (ts_ls) 設定
+lspconfig.ts_ls.setup({
+  capabilities = capabilities,
+  on_attach = function(client, bufnr)
+    -- 必要な設定をここに追加（キーマッピングなど）
+    print("ts_ls attached")
+  end,
+})
+
+-- terminal モードから ESC でノーマルモードに戻る設定
+vim.api.nvim_set_keymap('t', '<Esc>', [[<C-\><C-n>]], { noremap = true, silent = true })
+
+-- 永続undo
+vim.opt.undofile = true
+vim.opt.undodir = vim.fn.stdpath('data') .. '/undo'
