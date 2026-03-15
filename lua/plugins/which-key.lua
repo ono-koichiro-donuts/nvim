@@ -13,7 +13,7 @@ return {
         { '<leader>cA', desc = 'Add current file to context' },
         { '<leader>ca', desc = 'Diff accept' },
         { '<leader>cd', desc = 'Diff deny' },
-        { '<leader>b',  desc = 'Buffers (fzf)' },
+        { '<leader>b',  desc = 'Buffers (snacks)' },
       })
     end,
   },
